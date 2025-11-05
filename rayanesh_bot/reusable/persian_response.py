@@ -512,3 +512,22 @@ now public ✅
 CHANGE_VISIBILITY_SUCCESS = """
 Playlist *{name}* is {status}
 """
+
+EVENT_NOTIFICATIONS_ENABLED = """
+✅ اعلان‌های رویدادها فعال شد!
+از این پس هر روز ساعت ۹ صبح، اگر رویدادی وجود داشته باشد، به شما اطلاع‌رسانی خواهد شد.
+"""
+
+EVENT_NOTIFICATIONS_DISABLED = """
+❌ اعلان‌های رویدادها غیرفعال شد!
+دیگر اعلان‌های روزانه دریافت نخواهید کرد.
+"""
+
+TODAY_EVENTS_HEADER = """
+📅 رویدادهای امروز:
+"""
+
+NO_EVENTS_TODAY = """
+📅 امروز هیچ رویدادی وجود ندارد.
+"""
+

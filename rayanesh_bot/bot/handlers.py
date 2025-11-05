@@ -1274,3 +1274,53 @@ async def cancel(update: Update, context: CallbackContext) -> int:
 async def help(update: Update, context: CallbackContext) -> None:
     await update.message.reply_text(persian.HELP_SUCCESS)
     return
+
+async def enable_event_notifications(update: Update, context: CallbackContext) -> None:
+    user = update.effective_user
+    telegram_user = await db_sync_services.get_telegram_user_by_id(user.id)
+
+    if not telegram_user or not telegram_user.is_authorized:
+        await update.message.reply_text(persian.USER_UNAUTHORIZED)
+        return
+
+    telegram_user.event_notification_enabled = True
+    await db_sync_services.save_user(telegram_user)
+    await update.message.reply_text(persian.EVENT_NOTIFICATIONS_ENABLED)
+
+
+async def disable_event_notifications(update: Update, context: CallbackContext) -> None:
+    user = update.effective_user
+    telegram_user = await db_sync_services.get_telegram_user_by_id(user.id)
+
+    if not telegram_user or not telegram_user.is_authorized:
+        await update.message.reply_text(persian.USER_UNAUTHORIZED)
+        return
+
+    telegram_user.event_notification_enabled = False
+    await db_sync_services.save_user(telegram_user)
+    await update.message.reply_text(persian.EVENT_NOTIFICATIONS_DISABLED)
+
+
+async def today_events(update: Update, context: CallbackContext) -> None:
+    user = update.effective_user
+    telegram_user = await db_sync_services.get_telegram_user_by_id(user.id)
+
+    if not telegram_user or not telegram_user.is_authorized:
+        await update.message.reply_text(persian.USER_UNAUTHORIZED)
+        return
+
+    today_events = await bot.tasks.get_today_events()
+
+    if not today_events:
+        await update.message.reply_text(persian.NO_EVENTS_TODAY)
+        return
+
+    message = persian.TODAY_EVENTS_HEADER
+    for event in today_events:
+        message += f"📅 {event[title]}
+{event[description]}
+
+"
+
+    await update.message.reply_text(message)
+

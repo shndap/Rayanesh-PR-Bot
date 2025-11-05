@@ -10,6 +10,7 @@ class TelegramUser(models.Model):
     email = models.EmailField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     is_authorized = models.BooleanField(default=False)
+    event_notification_enabled = models.BooleanField(default=False)
 
     MANAGER_USER = "manager"
     INTERNAL_USER = "internal"

@@ -1,4 +1,4 @@
-from bot.tasks import join_group_request, share_playlist
+from bot.tasks import join_group_request, share_playlist, get_today_events
 
 JOIN_GROUP_COMMAND = "join_group"
 AUTHORIZE_COMMAND = "authorize"
@@ -15,6 +15,9 @@ MY_PLAYLISTS_COMMAND = "my_playlists"
 SHARE_PLAYLIST_COMMAND = "share_playlist"
 BATCH_SEND_MUSIC_COMMAND = "batch_send_music"
 DONE_BATCH_FORWARD_COMMMAND = "done_batch_forward"
+ENABLE_EVENT_NOTIFICATIONS_COMMAND = "enable_event_notifications"
+DISABLE_EVENT_NOTIFICATIONS_COMMAND = "disable_event_notifications"
+TODAY_EVENTS_COMMAND = "today_events"
 
 DEEPLINK_HANDLERS = {
     JOIN_GROUP_COMMAND: join_group_request,

@@ -1,4 +1,8 @@
 import typing
+import json
+import os
+from pathlib import Path
+import jdatetime
 from datetime import timedelta
 import math
 from asgiref.sync import sync_to_async
@@ -23,6 +27,11 @@ logger = get_task_logger(__name__)
 
 @celery_app.on_after_finalize.connect
 def setup_periodic_tasks(sender: celery.Celery, **_) -> None:
+    sender.add_periodic_task(
+        crontab(minute=0, hour=9),
+        notify_users_about_today_events.s(),
+        name="notify_users_about_today_events",
+    )
     sender.add_periodic_task(
         crontab(minute=0, hour=8),
         remind_taken_tasks_in_groups.s(),
@@ -234,3 +243,78 @@ def get_audio_title_and_artist(file_bytes: BytesIO):
     if audio and "TIT2" in audio:
         return str(audio["TIT2"]), audio.get("TPE1", "Unknown")
     return None, "Unknown"
+
+@celery.shared_task(name="notify_users_about_today_events")
+def notify_users_about_today_events():
+    """Notify users about today's events if they have notifications enabled."""
+    # Get today's date in Jalali and Gregorian
+    now = timezone.now()
+    jalali_today = jdatetime.date.fromgregorian(date=now.date())
+    gregorian_today = now.date()
+    
+    # Load events from JSON
+    events_file = Path(__file__).parent.parent / "data" / "events.json"
+    with open(events_file, "r", encoding="utf-8") as f:
+        events_data = json.load(f)
+    
+    today_events = []
+    for event in events_data["events"]:
+        event_date = event["date"]
+        calendar = event["calendar"]
+        if calendar == "jal" and event_date == f"{jalali_today.month:02d}-{jalali_today.day:02d}":
+            today_events.append(event)
+        elif calendar == "gre" and event_date == f"{gregorian_today.month:02d}-{gregorian_today.day:02d}":
+            today_events.append(event)
+    
+    if not today_events:
+        logger.info("No events today.")
+        return
+    
+    # Get users with notifications enabled
+    users = TelegramUser.objects.filter(event_notification_enabled=True, is_authorized=True)
+    telegram_bot = reusable.telegram_bots.get_telegram_bot()
+    
+    for user in users:
+        message = persian.TODAY_EVENTS_HEADER
+        for event in today_events:
+            message += f"📅 {event[title]}
+{event[description]}
+
+"
+        
+        try:
+            reusable.telegram_bots.send_message_sync(
+                bot=telegram_bot, chat_id=user.telegram_id, message=message
+            )
+        except Exception as e:
+            logger.error(f"Failed to send event notification to user {user.telegram_id}: {e}")
+
+
+async def get_today_events():
+    """Get today's events from the events.json file."""
+    import json
+    import jdatetime
+    from pathlib import Path
+    from django.utils import timezone
+    
+    # Get today's date in Jalali and Gregorian
+    now = timezone.now()
+    jalali_today = jdatetime.date.fromgregorian(date=now.date())
+    gregorian_today = now.date()
+    
+    # Load events from JSON
+    events_file = Path(__file__).parent.parent / "data" / "events.json"
+    with open(events_file, "r", encoding="utf-8") as f:
+        events_data = json.load(f)
+    
+    today_events = []
+    for event in events_data["events"]:
+        event_date = event["date"]
+        calendar = event["calendar"]
+        if calendar == "jal" and event_date == f"{jalali_today.month:02d}-{jalali_today.day:02d}":
+            today_events.append(event)
+        elif calendar == "gre" and event_date == f"{gregorian_today.month:02d}-{gregorian_today.day:02d}":
+            today_events.append(event)
+    
+    return today_events
+
